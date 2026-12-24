@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zatics Labs — Voice Agent</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+  </head>
+  <body id="top">
+    <div class="bg-glow" aria-hidden="true"></div>
+
+    <div class="shell">
+      <header class="topbar liquid-glass">
+        <div class="brand">
+          <span class="brand-logo-wrap liquid-pill" aria-hidden="true">
+            <img src="/static/ztc-logo.png" alt="Zatics Labs logo" class="brand-logo" />
+          </span>
+          <div class="brand-text">
+            <span class="brand-name">Zatics Labs</span>
+            <span class="brand-sub">Interactive Agent Face</span>
+          </div>
+        </div>
+
+        <nav class="filter-bar liquid-pill-track" id="panelFilterBar" aria-label="Filter studio panels">
+          <button type="button" class="filter-pill active" data-filter="all">All</button>
+          <button type="button" class="filter-pill" data-filter="face">Face</button>
+          <button type="button" class="filter-pill" data-filter="prompt">Prompt</button>
+          <button type="button" class="filter-pill" data-filter="runtime">Runtime</button>
+        </nav>
+
+        <div class="topbar-status">
+          <span class="status-pill liquid-pill" id="connectionPill">
+            <span class="status-dot" id="connectionDot"></span>
+            <span id="connectionLabel">Standby</span>
+          </span>
+          <span class="watermark-pill liquid-pill">Zatics Labs</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <!-- LEFT / CENTER: AGENT FACE & LIVE VOICE -->
+        <section class="stage-card liquid-glass">
+          <div class="stage-header">
+            <div>
+              <h1>Agent Interaction</h1>
+              <p id="stageSubtitle">Start a live voice session or send a message below</p>
+            </div>
+            <div class="stage-meta">
+              <span class="meta-chip" id="activityChip">idle</span>
+              <span class="meta-chip" id="feelingChip">calm</span>
+              <span class="meta-chip mono" id="sessionTimer">00:00</span>
+            </div>
+          </div>
+
+          <div class="visi-stage" id="visiStage">
+            <canvas id="visiCanvas"></canvas>
+            <div class="visi-watermark" aria-hidden="true">Zatics Labs</div>
+          </div>
+
+          <div class="transcript-bar liquid-inset" id="transcriptBar">
+            <span class="transcript-label">Live Conversation</span>
+            <p class="transcript-text" id="transcriptText">
+              Tap "Start Live Voice" to speak with the Zatics Labs agent.
+            </p>
+          </div>
+
+          <form class="chat-form" id="chatForm">
+            <input
+              type="text"
+              id="chatInput"
+              class="chat-input liquid-inset"
+              placeholder="Or type a message to the Zatics Labs agent..."
+              autocomplete="off"
+            />
+            <button type="submit" class="btn-secondary liquid-btn" id="sendBtn">Send</button>
+          </form>
+
+          <div class="session-controls">
+            <button type="button" class="btn-primary" id="connectBtn">
+              <span class="btn-dot"></span>
+              <span id="connectBtnText">Start Live Voice</span>
+            </button>
+
+            <button type="button" class="btn-secondary liquid-btn hidden" id="muteBtn">
+              Mute Mic
+            </button>
+
+            <label class="mic-wrap">
+              <span class="sr-only">Voice output</span>
+              <select id="voiceToggle" class="select-input liquid-inset" title="Voice output">
+                <option value="on" selected>Voice Reply: On</option>
+                <option value="off">Voice Reply: Off</option>
+              </select>
+            </label>
+          </div>
+
+          <p class="alert-banner hidden" id="errorBanner" role="alert"></p>
+        </section>
+
+        <!-- RIGHT: LIQUID GLASS PANELS -->
+        <aside class="sidebar" id="sidebarPanels">
+          <section class="panel liquid-glass" data-panel="face">
+            <div class="panel-head">
+              <h2>Agent Face</h2>
+              <span class="panel-tag">Zatics Labs</span>
+            </div>
+
+            <div class="field-row">
+              <label for="figureSelect">Character</label>
+              <select id="figureSelect" class="select-input liquid-inset"></select>
+            </div>
+
+            <div class="field-block">
+              <span class="field-label">Feeling</span>
+              <div class="chip-grid" id="feelingGrid"></div>
+            </div>
+
+            <div class="field-block">
+              <span class="field-label">Activity</span>
+              <div class="chip-grid" id="activityGrid"></div>
+            </div>
+
+            <div class="field-block">
+              <span class="field-label">Quick Gestures</span>
+              <div class="chip-grid" id="accentGrid"></div>
+            </div>
+
+            <div class="field-row">
+              <label for="expressivenessRange">
+                Expressiveness <span id="expressivenessValue" class="mono">1.00</span>
+              </label>
+              <input
+                id="expressivenessRange"
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value="1"
+              />
+            </div>
+          </section>
+
+          <section class="panel liquid-glass" data-panel="prompt">
+            <div class="panel-head">
+              <h2>Agent Prompt</h2>
+              <span class="panel-tag" id="promptStatusTag">Synced</span>
+            </div>
+
+            <div class="preset-row" id="presetRow">
+              <button type="button" class="chip-btn" data-preset="executive">Executive</button>
+              <button type="button" class="chip-btn" data-preset="casual">Casual</button>
+              <button type="button" class="chip-btn" data-preset="interview">Interview</button>
+              <button type="button" class="chip-btn" data-preset="explainer">Explainer</button>
+            </div>
+
+            <textarea
+              id="promptInput"
+              class="prompt-textarea liquid-inset"
+              rows="4"
+              placeholder="Enter instructions for the Zatics Labs agent..."
+            ></textarea>
+
+            <div class="panel-actions">
+              <button type="button" class="btn-secondary liquid-btn" id="resetPromptBtn">Reset</button>
+              <button type="button" class="btn-primary compact" id="savePromptBtn">Apply Prompt</button>
+            </div>
+          </section>
+
+          <section class="panel liquid-glass" data-panel="runtime">
+            <div class="panel-head">
+              <h2>API &amp; Runtime</h2>
+              <span class="panel-tag" id="apiBadge">Checking</span>
+            </div>
+            <dl class="api-list">
+              <div>
+                <dt>Status</dt>
+                <dd id="apiConfigured">Checking...</dd>
+              </div>
+              <div>
+                <dt>Engine</dt>
+                <dd id="apiEngine">—</dd>
+              </div>
+              <div>
+                <dt>Model</dt>
+                <dd id="apiModel" class="mono">—</dd>
+              </div>
+              <div>
+                <dt>Session</dt>
+                <dd id="apiSession" class="mono">Standby</dd>
+              </div>
+              <div>
+                <dt>Gemini Key</dt>
+                <dd id="apiGeminiKey" class="mono">—</dd>
+              </div>
+            </dl>
+
+            <form class="field-block" id="geminiKeyForm" style="margin-top: 6px;">
+              <label for="geminiKeyInput" class="field-label">Update Gemini API Key</label>
+              <input
+                type="password"
+                id="geminiKeyInput"
+                class="chat-input liquid-inset"
+                placeholder="Paste new Gemini API key..."
+                autocomplete="off"
+              />
+              <div class="field-row" style="margin-top: 6px;">
+                <select id="geminiModelSelect" class="select-input liquid-inset" title="Gemini Model">
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                  <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                  <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                </select>
+                <button type="submit" class="btn-primary compact" id="saveGeminiKeyBtn">
+                  Save Key
+                </button>
+              </div>
+            </form>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <!-- SMOKE WIND FOOTER -->
+    <footer class="sm-root" aria-label="Site footer">
+      <div class="sm-legal">
+        <span>© 2026 Zatics Labs</span>
+        <a class="sm-a" href="#top">Back to top</a>
+      </div>
+
+      <div class="sm-stage" id="smStage" role="img" aria-label="ZTC labs, written in smoke">
+        <canvas id="smCanvas" class="sm-cv" style="max-width: none"></canvas>
+      </div>
+    </footer>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <div id="remoteAudioContainer" class="sr-only" aria-hidden="true"></div>
+    <script type="module" src="/static/app.js"></script>
+  </body>
+</html>
